@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DSA Pattern Trainer for Java</title>
+<meta name="claude:search" content="A DSA interview trainer for Java developers. Read a problem, pick its pattern, look up clues and Java templates, explore a pattern mind map and follow a solving method. Also useful as a LeetCode pattern cheat sheet.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#eef2f6;--card:#fff;--ink:#17233a;--mut:#53627a;--line:#c9d3e0;--acc:#2846c7;--on:#fff;--hi:#ffe27a;--good:#d6f2dd;--bad:#fbdcda}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101827;--card:#1a2436;--ink:#e7edf7;--mut:#a3b1c8;--line:#34425c;--acc:#93a9ff;--on:#101827;--hi:#6b5608;--good:#17452a;--bad:#5a2523}}
+:root[data-theme=dark]{--bg:#101827;--card:#1a2436;--ink:#e7edf7;--mut:#a3b1c8;--line:#34425c;--acc:#93a9ff;--on:#101827;--hi:#6b5608;--good:#17452a;--bad:#5a2523}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 16px 48px}
+h1{margin:0 0 4px;font-size:1.7rem}h2{font-size:1.15rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+button,nav a{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer;text-decoration:none}
+nav a[aria-current]{background:var(--acc);color:var(--on)}
+.box,details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+pre{overflow-x:auto;background:var(--bg);padding:10px;border-radius:6px;font-size:13px}
+mark{background:var(--hi);color:inherit}
+.opts{display:grid;gap:8px}.opts button{text-align:left}
+button.good{background:var(--good)}button.bad{background:var(--bad)}
+.root{display:inline-block;background:var(--acc);color:var(--on);border-radius:20px;padding:8px 16px;font-weight:600}
+.map,.map ul{list-style:none;margin:0;padding:0 0 0 18px}
+.map{margin-left:16px}
+.map li{position:relative;padding:8px 0 0 14px;border-left:2px solid var(--acc)}
+.map li:last-child{border-left-color:transparent}
+.map li::before{content:"";position:absolute;left:-2px;top:0;width:12px;height:28px;border-left:2px solid var(--acc);border-bottom:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Spot the pattern, then code it</h1>
+<div>Read the clues in a problem, name the pattern, adapt the Java template.</div>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<script>
+// name, clues, idea, complexity, template, practice
+const P=[
+["Hashing","Seen before? Count, frequency, pair, duplicate, group","Trade memory for O(1) lookup.","O(n) time, O(n) space",
+`Map<Integer,Integer> seen = new HashMap<>();
+for (int i = 0; i < a.length; i++) {
+    Integer j = seen.get(target - a[i]);
+    if (j != null) return new int[]{j, i};
+    seen.put(a[i], i);
+}`,"Two Sum, Group Anagrams"],
+["Two pointers","Sorted array, pair or triplet, palindrome, in place","Move the end that can improve the answer.","O(n) after sorting",
+`int l = 0, r = a.length - 1;
+while (l < r) {
+    int sum = a[l] + a[r];
+    if (sum == target) break;
+    if (sum < target) l++; else r--;
+}`,"3Sum, Container With Most Water"],
+["Sliding window","Longest or shortest contiguous substring or subarray with a condition","Grow the right edge; shrink the left when the rule breaks.","O(n)",
+`Map<Character,Integer> last = new HashMap<>();
+int best = 0, l = 0;
+for (int r = 0; r < s.length(); r++) {
+    char c = s.charAt(r);
+    if (last.containsKey(c)) l = Math.max(l, last.get(c) + 1);
+    last.put(c, r);
+    best = Math.max(best, r - l + 1);
+}`,"Longest Substring Without Repeating Characters, Minimum Window Substring"],
+["Prefix sum","Subarray sum equals K, range sums, negatives present","sum(i..j) = prefix[j] - prefix[i-1].","O(n)",
+`Map<Integer,Integer> m = new HashMap<>();
+m.put(0, 1);
+int sum = 0, count = 0;
+for (int x : a) {
+    sum += x;
+    count += m.getOrDefault(sum - k, 0);
+    m.merge(sum, 1, Integer::sum);
+}`,"Subarray Sum Equals K, Product of Array Except Self"],
+["Binary search","Sorted or rotated data; minimum capacity or speed that works","If yes/no flips only once, search for the flip.","O(log range) checks",
+`int lo = min, hi = max;
+while (lo < hi) {
+    int mid = lo + (hi - lo) / 2;
+    if (feasible(mid)) hi = mid;
+    else lo = mid + 1;
+}
+return lo;`,"Search in Rotated Sorted Array, Koko Eating Bananas"],
+["Stack and monotonic stack","Matching brackets, next greater or smaller, undo","Keep unresolved items; pop when the current one resolves them.","O(n)",
+`int[] res = new int[a.length];
+Arrays.fill(res, -1);
+Deque<Integer> st = new ArrayDeque<>();
+for (int i = 0; i < a.length; i++) {
+    while (!st.isEmpty() && a[st.peek()] < a[i])
+        res[st.pop()] = a[i];
+    st.push(i);
+}`,"Valid Parentheses, Daily Temperatures"],
+["Fast and slow pointers","Linked list cycle, middle node","Two speeds meet inside a loop.","O(n) time, O(1) space",
+`ListNode slow = head, fast = head;
+while (fast != null && fast.next != null) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow == fast) return true;
+}
+return false;`,"Linked List Cycle, Reverse Linked List (practice reversal too)"],
+["Heap","Top K, Kth largest, merge K lists, running median","Keep only the K best in a min-heap.","O(n log k)",
+`PriorityQueue<Integer> pq = new PriorityQueue<>();
+for (int x : a) {
+    pq.offer(x);
+    if (pq.size() > k) pq.poll();
+}
+return pq.peek();`,"Kth Largest Element, Merge k Sorted Lists"],
+["Intervals and greedy","Meetings, overlaps, schedules, ranges","Sort by start (or end), then decide locally.","O(n log n)",
+`Arrays.sort(v, (x, y) -> Integer.compare(x[0], y[0]));
+List<int[]> out = new ArrayList<>();
+for (int[] c : v) {
+    int n = out.size();
+    if (n == 0 || out.get(n-1)[1] < c[0]) out.add(c);
+    else out.get(n-1)[1] = Math.max(out.get(n-1)[1], c[1]);
+}`,"Merge Intervals, Non-overlapping Intervals"],
+["Tree DFS and BFS","Tree depth, path, ancestor (DFS); level by level (BFS)","DFS: ask children, combine. BFS: process one queue level.","O(n)",
+`Queue<TreeNode> q = new ArrayDeque<>();
+if (root != null) q.add(root);
+while (!q.isEmpty()) {
+    for (int i = q.size(); i > 0; i--) {
+        TreeNode n = q.poll();
+        if (n.left != null) q.add(n.left);
+        if (n.right != null) q.add(n.right);
+    }
+}`,"Level Order Traversal, Lowest Common Ancestor"],
+["Graph traversal","Grid, islands, network, dependencies, fewest steps","BFS for fewest unweighted steps, DFS for components, topological sort for prerequisites.","O(V + E)",
+`// Topological sort (Kahn)
+Queue<Integer> q = new ArrayDeque<>();
+for (int i = 0; i < n; i++) if (indeg[i] == 0) q.add(i);
+int done = 0;
+while (!q.isEmpty()) {
+    int u = q.poll(); done++;
+    for (int v : adj.get(u))
+        if (--indeg[v] == 0) q.add(v);
+}
+return done == n; // false means a cycle`,"Number of Islands, Course Schedule"],
+["Backtracking","All combinations, permutations, subsets; small n","Choose, explore, undo.","Exponential",
+`void go(int start, List<Integer> path) {
+    res.add(new ArrayList<>(path));
+    for (int i = start; i < a.length; i++) {
+        path.add(a[i]);
+        go(i + 1, path);
+        path.remove(path.size() - 1);
+    }
+}`,"Subsets, Combination Sum"],
+["Dynamic programming","Count ways, min or max over choices, repeated subproblems","Define the state, write the recurrence, set base cases.","States × choices",
+`int[] dp = new int[amount + 1];
+Arrays.fill(dp, amount + 1);
+dp[0] = 0;
+for (int i = 1; i <= amount; i++)
+    for (int c : coins)
+        if (c <= i) dp[i] = Math.min(dp[i], dp[i-c] + 1);
+return dp[amount] > amount ? -1 : dp[amount];`,"Climbing Stairs, House Robber, Coin Change"]];
+// problem, pattern index, reason
+const Q=[
+["Find the longest substring with at most 2 distinct characters.",2,"Longest + contiguous + condition."],
+["Count subarrays summing to K. Values may be negative.",3,"Negatives break a sliding window."],
+["Find the smallest ship capacity that delivers all packages in D days.",4,"If capacity C works, any larger one does too."],
+["For each day, how long until a warmer temperature?",5,"Next greater element."],
+["Return the 10 most frequent words in a huge log.",7,"Count with a map, then keep top K in a heap."],
+["Can you finish all courses given prerequisites?",10,"Dependencies mean cycle detection."],
+["Fewest moves to exit a maze.",10,"Fewest unweighted steps means BFS."],
+["Generate every valid way to place N queens, N ≤ 9.",11,"List all, tiny N."],
+["Minimum coins to make an amount, any denominations.",12,"Greedy can fail; subproblems repeat."],
+["Minimum meeting rooms needed.",8,"Intervals: sort them. A heap of end times also helps."],
+["In a sorted array, find two numbers adding to a target using O(1) space.",1,"Sorted + pair."],
+["Return indices of two numbers adding to a target, unsorted array.",0,"Remember what you have seen."],
+["Detect a loop in a linked list without extra memory.",6,"Two speeds."],
+["Print a binary tree one level at a time.",9,"Levels mean BFS."],
+["Group words that are anagrams of each other.",0,"Grouping by a key: sorted letters."],
+["Find the longest run of consecutive integers in an unsorted array in O(n).",0,"A HashSet gives instant neighbour checks."],
+["Check if a string is a palindrome, ignoring punctuation.",1,"Compare from both ends."],
+["Move all zeroes to the end of an array in place.",1,"A read pointer and a write pointer."],
+["Find the maximum average of any subarray of length k.",2,"Fixed-size contiguous window."],
+["Answer many sum queries on ranges of a fixed array.",3,"Precompute once, subtract per query."],
+["Find the minimum element in a rotated sorted array of distinct numbers.",4,"Half of the range can be discarded each step."],
+["Evaluate an expression written in reverse Polish notation.",5,"The latest operands are used first."],
+["Find the middle of a linked list in one pass.",6,"Fast moves twice as far as slow."],
+["Return the K points closest to the origin.",7,"Top K: keep a max-heap of size K."],
+["Remove the fewest intervals so that none overlap.",8,"Sort by end and keep the earliest finishers."],
+["Find the diameter of a binary tree.",9,"Each node combines its children's heights."],
+["Find how many minutes until all oranges in a grid rot.",10,"BFS from all rotten cells at once."],
+["List all permutations of 6 distinct numbers.",11,"Choose, explore, undo."],
+["Rob the most money from houses without robbing two neighbours.",12,"Take or skip, with overlapping subproblems."],
+["Find the length of the longest common subsequence of two strings.",12,"State is a pair of positions."],
+["Trick: find the shortest subarray with sum at least K. All numbers are positive.",2,"Positive numbers make the sum grow and shrink predictably, so a window works."],
+["Trick: find the longest subarray with sum exactly K. Negatives are allowed.",3,"Negatives break the window. Store the first index of each prefix sum."],
+["Trick: find the longest increasing subsequence.",12,"Subsequence can skip elements, so it is not a sliding window."],
+["Trick: place C cows in stalls so the minimum distance is as large as possible.",4,"Maximise the minimum: binary search on the answer."],
+["Trick: attend the maximum number of non-overlapping meetings.",8,"Sort by end time and take the earliest finisher."],
+["Trick: return every way to split a string into palindromes.",11,"Return every way means backtracking."],
+["Trick: count the ways to decode a digit string into letters.",12,"Only the count is needed, so use DP instead of listing."],
+["Trick: find the shortest path in a grid with walls, one step per move.",10,"Equal step costs mean BFS; DFS does not guarantee the shortest."]];
+// branch, [clue, pattern index]
+const M=[["Array or string",[["Pair, count, seen before",0],["Sorted or palindrome",1],["Contiguous window",2],["Subarray or range sum",3],["Next greater, brackets",5]]],["Sorted or yes/no flips once",[["Position or smallest that works",4]]],["Linked list",[["Cycle or middle",6]]],["Tree or graph",[["Depth, path, level",9],["Grid, dependencies, fewest steps",10]]],["Top K or time ranges",[["Kth, top K",7],["Overlaps",8]]],["Many choices",[["List every option",11],["Best value or count ways",12]]]];
+const steps=[["Restate and ask (2 min)","Say the problem in your words. Ask about size, duplicates, negatives, sorted, empty input."],["Try one example (2 min)","Solve it by hand and notice what you repeat."],["State brute force (2 min)","Give its complexity. Ask: what work is repeated?"],["Match the pattern (3 min)","Use the output wanted, the input shape and the value of n."],["Explain, then code (15 min)","Agree the approach first. Use clear names and narrate."],["Test and analyse (5 min)","Dry run, check edge cases, state time and space."]];
+let qi=0,score=0,order=Q.map((_,i)=>i).sort(()=>Math.random()-.5);
+const $=s=>document.querySelector(s);
+function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;(parent||$("#view")).append(e);return e}
+function card(p,open){const d=el("details");d.open=open;el("summary",p[0],d);el("p","Clues: "+p[1],d);el("p",p[2]+" "+p[3]+".",d);el("pre",p[4],d);el("p","Practise: "+p[5],d)}
+const views={
+map(){el("p","Start with what you are given, follow the clue, then tap a pattern to see its template.");el("div","What is in the problem?").className="root";const t=el("ul");t.className="map";const out=el("div");M.forEach(([branch,leaves])=>{const li=el("li","",t);el("strong",branch,li);const u=el("ul","",li);leaves.forEach(([clue,i])=>{const l=el("li",clue+": ",u);el("button",P[i][0],l).onclick=()=>{out.textContent="";card(P[i],true);out.append($("#view").lastChild);out.scrollIntoView({block:"nearest"})}})})},
+quiz(){if(qi>=Q.length){el("h2",`You matched ${score} of ${Q.length}`);el("button","Start again").onclick=()=>{qi=score=0;order.sort(()=>Math.random()-.5);show()};return}
+const [text,a,why]=Q[order[qi]];el("h2",`Problem ${qi+1} of ${Q.length}`);el("div",text).className="box";
+const others=P.map((_,i)=>i).filter(i=>i!==a).sort(()=>Math.random()-.5).slice(0,3);
+const o=el("div");o.className="opts";let answered=false;
+[a,...others].sort(()=>Math.random()-.5).forEach(i=>{const b=el("button",P[i][0],o);b.dataset.i=i;b.onclick=()=>{if(answered)return;answered=true;if(i===a)score++;else b.className="bad";o.querySelector(`[data-i="${a}"]`).className="good";el("p",why);card(P[a]);el("button","Next problem").onclick=()=>{qi++;show()}}})},
+finder(){el("h2","What does the problem say?");const s=el("select");s.setAttribute("aria-label","Clue");s.style.cssText="width:100%;padding:8px;font:inherit";el("option","Choose a clue",s).value="";P.forEach((p,i)=>el("option",p[1],s).value=i);const out=el("div");s.onchange=()=>{out.textContent="";if(s.value!==""){card(P[s.value],true);out.append($("#view").lastChild)}};
+el("h2","Shortcut tricks");[["Subarray or substring","Contiguous: think window or prefix sum"],["Subsequence","Can skip elements: think DP"],["Minimise the maximum, or maximise the minimum","Binary search on the answer"],["All or every way","Backtracking"],["Count the ways","DP"],["Fewest steps","BFS"],["Top, Kth, closest","Heap"],["Sorted input","Binary search or two pointers"],["O(1) lookup needed","HashMap or HashSet"],["Prerequisites or ordering","Topological sort"],["Nearest greater or smaller","Monotonic stack"]].forEach(r=>{const d=el("div");d.className="box";el("strong",r[0],d);el("div",r[1],d)});
+el("h2","What does n allow?");[["n ≤ 20","Exponential: backtracking"],["n ≤ 5,000","O(n²) is usually fine: 2D DP or nested loops"],["n ≤ 1,000,000","O(n) or O(n log n): hashing, window, sorting, heap"],["n around 1,000,000,000","O(log n) or maths: binary search"]].forEach(r=>el("div",r[0]+": "+r[1]).className="box")},
+patterns(){P.forEach(p=>card(p))},
+method(){el("h2","Six steps for a 30-minute problem");steps.forEach((s,i)=>{const d=el("div");d.className="box";el("strong",`${i+1}. ${s[0]}`,d);el("div",s[1],d)});el("p","Stuck? Ask: can I sort it, hash it, precompute it, or solve a smaller version first?")}};
+const names={quiz:"Quiz",finder:"Pattern finder",patterns:"Templates",map:"Mind map",method:"Method"};
+function show(){const k=location.hash.slice(1),v=views[k]?k:"quiz";$("#nav").textContent="";for(const n in names){const a=el("a",names[n],$("#nav"));a.href="#"+n;if(n===v)a.setAttribute("aria-current","page")}$("#view").textContent="";views[v]()}
+onhashchange=show;show();
+</script>
+</body>
+</html>
