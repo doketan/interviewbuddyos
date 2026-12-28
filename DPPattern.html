@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Coin Change DP — Trace &amp; Pattern Guide</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#e2e8f0;
+    --accent:#38bdf8; --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --code-bg:#0b1220; --border:#334155;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:2rem; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.6;
+  }
+  h1,h2,h3{color:#f8fafc; line-height:1.25}
+  h1{font-size:1.9rem; border-bottom:2px solid var(--accent); padding-bottom:.5rem}
+  h2{font-size:1.4rem; margin-top:2.5rem; color:var(--accent)}
+  h3{font-size:1.1rem; margin-top:1.5rem}
+  .card{
+    background:var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:1.25rem 1.5rem; margin:1.25rem 0;
+  }
+  code,pre{
+    font-family:"JetBrains Mono",Consolas,Monaco,monospace;
+    background:var(--code-bg); color:#cbd5e1;
+  }
+  code{padding:.15rem .4rem; border-radius:5px; font-size:.9em}
+  pre{
+    padding:1rem 1.25rem; border-radius:10px; overflow-x:auto;
+    border:1px solid var(--border); font-size:.86rem; line-height:1.55;
+  }
+  table{
+    width:100%; border-collapse:collapse; margin:1rem 0;
+    font-size:.92rem; background:var(--card);
+  }
+  th,td{
+    border:1px solid var(--border); padding:.55rem .75rem;
+    text-align:left; vertical-align:top;
+  }
+  th{background:#0b1220; color:var(--accent); font-weight:600}
+  tr:nth-child(even) td{background:#172033}
+  .tag{
+    display:inline-block; padding:.15rem .55rem; border-radius:999px;
+    font-size:.75rem; font-weight:600; letter-spacing:.02em;
+  }
+  .tag.min{background:#1e3a5f; color:#7dd3fc}
+  .tag.count{background:#1e3a2f; color:#6ee7b7}
+  .tag.bool{background:#3a2e1e; color:#fcd34d}
+  .tag.once{background:#3a1e2e; color:#f9a8d4}
+  .good{color:var(--good); font-weight:600}
+  .warn{color:var(--warn); font-weight:600}
+  .bad{color:var(--bad); font-weight:600}
+  .muted{color:var(--muted)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem}
+  .kv{background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:1rem}
+  .kv b{color:var(--accent)}
+  ol,ul{padding-left:1.4rem}
+  li{margin:.3rem 0}
+  .step{
+    display:flex; gap:.75rem; align-items:flex-start;
+    padding:.45rem .6rem; border-left:3px solid var(--accent);
+    background:#0b1220; border-radius:0 8px 8px 0; margin:.4rem 0;
+    font-size:.88rem;
+  }
+  .step .i{color:var(--accent); font-weight:700; min-width:2.4rem}
+  .step .d{color:var(--muted); font-size:.82rem}
+  .answer{
+    background:#0b2b22; border:1px solid var(--good);
+    border-radius:10px; padding:1rem 1.25rem; margin-top:1rem;
+  }
+  .answer b{color:var(--good)}
+  .dp-array{
+    font-family:"JetBrains Mono",Consolas,monospace; font-size:.8rem;
+    background:var(--code-bg); padding:1rem; border-radius:10px;
+    border:1px solid var(--border); overflow-x:auto; white-space:pre;
+  }
+  .idx{color:var(--muted)}
+  .val{color:#7dd3fc}
+  .hl{color:var(--good); font-weight:700}
+  hr{border:none; border-top:1px solid var(--border); margin:2.5rem 0}
+</style>
+</head>
+<body>
+
+<h1>Coin Change — DP Trace &amp; Pattern Guide</h1>
+<p class="muted">
+  Input: <code>coins = [2,3,5,10,20]</code>, <code>amount = 33</code> —
+  following the given Java solution. Below: full DP trace, the universal DP pattern,
+  and how this problem relates to the wider DP family.
+</p>
+
+<!-- ============================================================ -->
+<h2>1. The Code Being Traced</h2>
+<pre>int[] dp = new int[amount + 1];
+Arrays.fill(dp, amount + 1);   // sentinel = 34
+dp[0] = 0;
+
+for (int i = 1; i &lt;= amount; i++) {
+    for (int coin : coins) {
+        if (coin &lt;= i) {
+            dp[i] = Math.min(dp[i], dp[i - coin] + 1);
+        }
+    }
+}
+return dp[amount] &gt; amount ? -1 : dp[amount];</pre>
+
+<!-- ============================================================ -->
+<h2>2. Setup</h2>
+<div class="grid">
+  <div class="kv"><b>dp array size</b><br>34 (indices 0–33)</div>
+  <div class="kv"><b>Initial fill</b><br>34 (= amount + 1, sentinel)</div>
+  <div class="kv"><b>Base case</b><br>dp[0] = 0</div>
+  <div class="kv"><b>Outer loop</b><br>i = 1 → 33</div>
+</div>
+
+<!-- ============================================================ -->
+<h2>3. Outer-Loop Trace</h2>
+<p class="muted">
+  Each block shows one iteration of <code>for (int i = 1; i &lt;= amount; i++)</code>.
+  Inside, coins are tried in order <code>[2, 3, 5, 10, 20]</code>; coins larger than <code>i</code> are skipped.
+</p>
+
+
+
+<hr>
+
+<!-- ============================================================ -->
+<h2>5. How This Relates to Other DP Problems</h2>
+
+<p>
+  Coin Change is the <b>"Unbounded Knapsack / Minimum Coins"</b> problem.
+  It is literally <b>shortest path</b> on a DAG of amounts:
+  nodes = <code>0..amount</code>, edge <code>i → i+coin</code> with weight 1.
+  Once you see that, it connects to a large family.
+</p>
+
+<table>
+  <tr><th>Family</th><th>Problem</th><th>Recurrence shape</th></tr>
+  <tr><td>Unbounded Knapsack</td><td>Coin Change (min coins)</td><td><code>dp[i] = min(dp[i], dp[i-coin]+1)</code></td></tr>
+  <tr><td>Unbounded Knapsack</td><td>Coin Change 2 (count ways)</td><td><code>dp[i] += dp[i-coin]</code></td></tr>
+  <tr><td>0/1 Knapsack</td><td>Subset sum, Partition</td><td><code>dp[i] = dp[i] or dp[i-w]</code></td></tr>
+  <tr><td>Shortest Path on DAG</td><td>Min cost to reach amount</td><td><code>dp[i] = min over edges</code></td></tr>
+  <tr><td>Sequence DP</td><td>Climbing Stairs, Fibonacci</td><td><code>dp[i] = dp[i-1] + dp[i-2]</code></td></tr>
+  <tr><td>Grid DP</td><td>Unique Paths, Min Path Sum</td><td><code>dp[i][j] = f(dp[i-1][j], dp[i][j-1])</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>6. The Universal DP Pattern (Follow Every Time)</h2>
+
+<div class="grid">
+  <div class="kv"><b>1. Define state</b><br>What does dp[i] mean? One sentence.</div>
+  <div class="kv"><b>2. Base case</b><br>dp[0] = identity (0 / 1 / true).</div>
+  <div class="kv"><b>3. Transition</b><br>dp[i] = combine(dp[smaller states]).</div>
+  <div class="kv"><b>4. Iteration order</b><br>Direction that makes dependencies ready.</div>
+  <div class="kv"><b>5. Answer</b><br>dp[target] (or min/max over dp).</div>
+</div>
+
+<h3>Applied to Coin Change</h3>
+<div class="dp-array"><span class="idx">1. State:</span>      dp[i] = min coins to make amount i
+<span class="idx">2. Base:</span>       dp[0] = 0
+<span class="idx">3. Transition:</span> dp[i] = min over coins c≤i of (dp[i-c] + 1)
+<span class="idx">4. Order:</span>      i from 1 → amount (increasing; uses smaller i)
+<span class="idx">5. Answer:</span>     dp[amount], or -1 if unreachable</div>
+
+<!-- ============================================================ -->
+<h2>7. Five Questions to Relate Any New DP Problem</h2>
+
+<h3>Q1 — What is the "capacity / target" dimension?</h3>
+<ul>
+  <li>Coin Change → <code>amount</code></li>
+  <li>Knapsack → <code>weight capacity</code></li>
+  <li>LIS → <code>index</code></li>
+  <li>Grid → <code>(row, col)</code></li>
+</ul>
+<p class="muted">→ This becomes your dp array dimension(s).</p>
+
+<h3>Q2 — Is each item usable once or unlimited?</h3>
+<table>
+  <tr><th>Type</th><th>Loop order</th><th>Example</th></tr>
+  <tr><td><span class="tag once">0/1 (once)</span></td><td><code>i</code> outer, <code>item</code> inner <b>descending</b></td><td>0/1 Knapsack</td></tr>
+  <tr><td><span class="tag min">Unbounded</span></td><td><code>item</code> outer, <code>i</code> inner <b>ascending</b></td><td>Coin Change</td></tr>
+  <tr><td><span class="tag count">Ordered seq</span></td><td><code>i</code> outer, <code>item</code> inner ascending</td><td>Combination Sum IV, Climbing Stairs</td></tr>
+</table>
+<p class="warn">⚠ Loop-order choice is the #1 source of bugs. Coin Change is "unbounded" — coins can be reused.</p>
+
+<h3>Q3 — Minimizing, maximizing, counting, or feasibility?</h3>
+<table>
+  <tr><th>Goal</th><th>Combine function</th><th>Init</th></tr>
+  <tr><td><span class="tag min">Min</span></td><td><code>min(...)</code></td><td><code>+∞</code> (or <code>amount+1</code>)</td></tr>
+  <tr><td><span class="tag min">Max</span></td><td><code>max(...)</code></td><td><code>-∞</code> (or <code>0</code>)</td></tr>
+  <tr><td><span class="tag count">Count</span></td><td><code>+</code></td><td><code>0</code> (with <code>dp[0]=1</code>)</td></tr>
+  <tr><td><span class="tag bool">Boolean</span></td><td><code>OR</code></td><td><code>false</code> (with <code>dp[0]=true</code>)</td></tr>
+</table>
+<p class="muted">Coin Change → <b>Min</b>, init = <code>amount+1</code> (sentinel &gt; any real answer).</p>
+
+<h3>Q4 — What is the base case?</h3>
+<p>Almost always <code>dp[0] = identity</code> (0 for min/max, 1 for count, true for boolean).</p>
+
+<h3>Q5 — What does "unreachable" look like?</h3>
+<p>Coin Change: <code>dp[amount] &gt; amount</code> → return <code>-1</code>. That's your sentinel check.</p>
+
+<!-- ============================================================ -->
+<h2>8. Side-by-Side: Same State, Different Problem</h2>
+
+<h3>Coin Change (min coins)</h3>
+<pre>dp[0] = 0; fill(dp, amount+1);
+for (i = 1..amount)
+  for (coin : coins)
+    if (coin &lt;= i)
+      dp[i] = Math.min(dp[i], dp[i-coin] + 1);
+return dp[amount] &gt; amount ? -1 : dp[amount];</pre>
+
+<h3>Coin Change 2 (count combinations)</h3>
+<pre>dp[0] = 1;
+for (coin : coins)              // coin OUTER ← combinations, not permutations
+  for (i = coin..amount)        // ascending = unbounded
+    dp[i] += dp[i-coin];
+return dp[amount];</pre>
+<p class="muted">Same state — but <code>+</code> instead of <code>min</code>, and loop order flips.</p>
+
+<h3>Combination Sum IV (count permutations)</h3>
+<pre>dp[0] = 1;
+for (i = 1..target)             // target OUTER ← permutations counted separately
+  for (coin : coins)
+    if (coin &lt;= i) dp[i] += dp[i-coin];</pre>
+
+<h3>0/1 Knapsack (each item once)</h3>
+<pre>for (item : items)              // item OUTER
+  for (w = capacity..item.weight)  // DESCENDING ← each item used at most once
+    dp[w] = Math.max(dp[w], dp[w-item.weight] + item.value);</pre>
+
+<h3>Climbing Stairs (ordered steps)</h3>
+<pre>dp[0] = 1;
+for (i = 1..n)
+  for (step : {1,2})
+    if (step &lt;= i) dp[i] += dp[i-step];</pre>
+<p class="muted">Same shape as Coin Change with coins <code>{1,2}</code>, but <b>counting</b>.</p>
+
+<!-- ============================================================ -->
+<h2>9. Recognition Cheat Sheet</h2>
+<table>
+  <tr><th>Problem wording</th><th>DP type</th><th>State</th></tr>
+  <tr><td>"minimum number of X to reach Y"</td><td><span class="tag min">Min-Coins</span></td><td><code>dp[Y]</code></td></tr>
+  <tr><td>"number of ways to reach Y"</td><td><span class="tag count">Count</span></td><td><code>dp[Y]</code></td></tr>
+  <tr><td>"can we reach / partition Y"</td><td><span class="tag bool">Boolean</span></td><td><code>dp[Y]</code></td></tr>
+  <tr><td>"maximum value with capacity W"</td><td><span class="tag min">Knapsack</span></td><td><code>dp[W]</code></td></tr>
+  <tr><td>"longest/shortest subsequence"</td><td><span class="tag count">LIS-style</span></td><td><code>dp[i]</code> ending at i</td></tr>
+  <tr><td>"min cost path in grid"</td><td><span class="tag count">Grid DP</span></td><td><code>dp[r][c]</code></td></tr>
+  <tr><td>"min edits to transform"</td><td><span class="tag count">Edit Distance</span></td><td><code>dp[i][j]</code></td></tr>
+</table>
+
+<p>
+  <code>dp[i] = min(dp[i-c]+1)</code> is the template for all <b>"min steps to reach"</b> problems:
+  Minimum Perfect Squares, Minimum cost to cut a stick, Word Break (boolean version),
+  Jump Game II, Minimum Refueling Stops.
+</p>
+
+<!-- ============================================================ -->
+<h2>10. Practice Ladder (Do These in Order)</h2>
+<ol>
+  <li><b>Climbing Stairs</b> — simplest count DP</li>
+  <li><b>Coin Change</b> — min DP (you're here)</li>
+  <li><b>Coin Change 2</b> — count combinations (loop-order lesson)</li>
+  <li><b>Combination Sum IV</b> — count permutations (loop-order contrast)</li>
+  <li><b>0/1 Knapsack</b> — descending loop lesson</li>
+  <li><b>Word Break</b> — boolean DP, same shape as Coin Change</li>
+  <li><b>Perfect Squares</b> — Coin Change with <code>coins = {1,4,9,...}</code></li>
+  <li><b>Partition Equal Subset Sum</b> — boolean 0/1 knapsack</li>
+  <li><b>Longest Increasing Subsequence</b> — different state (index-based)</li>
+  <li><b>Edit Distance</b> — 2D DP</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2>11. The Mental Model to Keep</h2>
+<div class="card">
+  <p><b>Coin Change = shortest path on a DAG of amounts.</b></p>
+  <p class="muted">
+    Every "min steps / min cost / can reach" problem is this same graph,
+    just with different edges and weights.
+  </p>
+  <p>When you see a new problem, ask:</p>
+  <ol>
+    <li>What's a "state" I can define in one sentence?</li>
+    <li>What smaller states does it depend on? (→ transition)</li>
+    <li>Is reuse allowed? (→ loop direction)</li>
+    <li>Min, max, count, or boolean? (→ combine function + init)</li>
+    <li>What's the base case and the unreachable sentinel?</li>
+  </ol>
+  <p class="good">
+    If you can answer those 5, you can derive the DP from scratch — no memorization needed.
+  </p>
+</div>
+
+</body>
+</html>
